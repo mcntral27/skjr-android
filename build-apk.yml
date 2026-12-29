@@ -1,0 +1,70 @@
+name: Build SakuAjar v1.0 Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build APK Otomatis (SakuAjar v1.0 by OkHa)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repositori
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: 4. Install Dependensi NPM
+        run: npm install
+
+      - name: 5. Bundling Library Excel & PDF ke Mode Offline
+        run: npm run prepare:assets
+
+      - name: 6. Generate Proyek Android Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: 7. Generate Ikon & Splash Screen SakuAjar
+        run: |
+          npx capacitor-assets generate --android --iconBackgroundColor '#3730a3' --splashBackgroundColor '#3730a3'
+
+      - name: 8. Konfigurasi Versi & Manifest Android
+        run: npm run configure:android
+
+      - name: 9. Sinkronisasi Aset Web & Plugin Capacitor
+        run: npx cap sync android
+
+      - name: 10. Kompilasi APK (Debug Siap Pasang)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 11. Siapkan File APK Hasil Build
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/SakuAjar-v1.0-by-OkHa.apk
+          ls -lh dist-apk/
+
+      - name: 12. Upload APK ke GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SakuAjar-v1.0-by-OkHa-APK
+          path: dist-apk/SakuAjar-v1.0-by-OkHa.apk
+          retention-days: 30
