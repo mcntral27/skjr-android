@@ -1,0 +1,17 @@
+{
+  "appId": "com.okha.sakuajar",
+  "appName": "SakuAjar",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#312e81",
+      "overlaysWebView": false
+    }
+  }
+}

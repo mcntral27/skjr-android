@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#312e81" />
+  <title>SakuAjar v1.0</title>
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Bundled Offline Libraries (disalin otomatis oleh scripts/prepare-assets.mjs) -->
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./vendor/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #3730a3;
+      --primary-dark: #312e81;
+      --primary-soft: #e0e7ff;
+      --accent: #0d9488;
+      --accent-soft: #ccfbf1;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg); color: var(--text);
+      font-size: 14px; line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 60%, #0f766e 100%);
+      color: #fff;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      box-shadow: 0 2px 12px rgba(49, 46, 129, 0.25);
+    }
+    .topbar-row { display: flex; align-items: center; gap: 10px; }
+    .brand-title { display: flex; align-items: center; gap: 7px; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .ver-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35);
+    }
+    .brand-sub { font-size: 11.5px; opacity: 0.88; font-weight: 500; margin-top: 1px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.16); color: #fff; border: none; border-radius: 10px;
+      width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.95); background: rgba(255,255,255,0.26); }
+
+    /* Container */
+    .container { max-width: 780px; margin: 0 auto; padding: 14px 14px calc(92px + var(--safe-bottom)); }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 14px;
+      border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Stats Row */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 8px; text-align: center; box-shadow: var(--shadow);
+    }
+    .stat-val { font-size: 19px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; min-height: 40px; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary-dark); }
+    .btn-soft-teal { background: var(--accent-soft); color: #115e59; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 32px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row > .btn { flex: 1; min-width: 120px; }
+
+    /* Save Banner */
+    .save-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;
+      border: 1px solid var(--border); background: #fff;
+    }
+    .save-bar.dirty { background: #fffbeb; border-color: #fcd34d; }
+    .save-bar.saved { background: #f0fdf4; border-color: #86efac; }
+    .save-status { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-dirty { background: var(--warn); }
+    .dot-saved { background: var(--ok); }
+
+    /* Inputs */
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 13.5px; font-family: inherit; background: #fff; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Chips & Badges */
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 11px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+      background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.att-H.active { background: #15803d; border-color: #15803d; color: #fff; }
+    .chip.att-S.active { background: #d97706; border-color: #d97706; color: #fff; }
+    .chip.att-I.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .chip.att-A.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .b-indigo { background: var(--primary-soft); color: var(--primary-dark); }
+    .b-teal { background: var(--accent-soft); color: #115e59; }
+    .b-green { background: var(--ok-soft); color: var(--ok); }
+    .b-amber { background: var(--warn-soft); color: #b45309; }
+    .b-red { background: var(--danger-soft); color: var(--danger); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 6px 4px calc(6px + var(--safe-bottom));
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      padding: 4px 2px; cursor: pointer; border-radius: 10px;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item.active .nav-pill { background: var(--primary-soft); }
+    .nav-pill { padding: 3px 12px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+
+    /* Segmented Toggle */
+    .segmented { display: flex; background: #e2e8f0; border-radius: 11px; padding: 3px; margin-bottom: 12px; }
+    .segmented button {
+      flex: 1; border: none; background: transparent; padding: 8px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 700; color: #475569; cursor: pointer;
+    }
+    .segmented button.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 60;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+      border-radius: 20px 20px 0 0; padding: 18px 16px calc(22px + var(--safe-bottom));
+      animation: slideUp 0.18s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: calc(78px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; z-index: 80; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s; max-width: 92vw; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+    .toast.show { opacity: 1; }
+
+    /* Footer */
+    .app-footer {
+      text-align: center; padding: 18px 8px 10px; font-size: 12px; color: var(--muted); font-weight: 600;
+    }
+
+    /* List Items */
+    .item-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 9px;
+    }
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .score-input { width: 76px !important; text-align: center; font-weight: 700; font-size: 15px !important; }
+    .rapor-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #f8fafc;
+      border-left: 3px solid var(--accent); font-size: 12px; color: #334155;
+    }
+    .log-item {
+      border-left: 3px solid var(--primary); padding: 6px 10px; background: #f8fafc;
+      border-radius: 0 8px 8px 0; margin-bottom: 7px; font-size: 12px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Modal Container -->
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="modalSheet" class="modal-sheet"></div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="importStudentsFile" accept=".xlsx,.xls,.csv" class="hidden" />
+  <input type="file" id="importGradesFile" accept=".xlsx,.xls,.csv" class="hidden" />
+  <input type="file" id="restoreJsonFile" accept=".json" class="hidden" />
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // Fallback CDN Loader jika dibuka di browser tanpa npm run prepare:assets
+    // =========================================================================
+    (function ensureOfflineOrCdnLibs() {
+      function loadScript(src) {
+        return new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = src; s.onload = resolve; s.onerror = resolve;
+          document.head.appendChild(s);
+        });
+      }
+      window.addEventListener('load', async () => {
+        if (typeof window.XLSX === 'undefined') {
+          await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+        }
+        if (typeof window.jspdf === 'undefined') {
+          await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+          await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+        }
+      });
+    })();
+
+    // =========================================================================
+    // Native Capacitor Bridge & Browser Fallback untuk Ekspor File
+    // =========================================================================
+    function uint8ToBase64(bytes) {
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const sub = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, sub);
+      }
+      return btoa(binary);
+    }
+
+    async function saveOrShareFile(filename, dataBytes, mimeType) {
+      const cap = window.Capacitor;
+      const isNative = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+
+      if (isNative && cap.Plugins && cap.Plugins.Filesystem) {
+        try {
+          const base64 = uint8ToBase64(dataBytes);
+          // 1. Simpan permanen ke Documents/SakuAjar/
+          try {
+            await cap.Plugins.Filesystem.writeFile({
+              path: 'SakuAjar/' + filename,
+              data: base64,
+              directory: 'DOCUMENTS',
+              recursive: true
+            });
+          } catch (docErr) {
+            console.warn('Info Documents write:', docErr);
+          }
+
+          // 2. Simpan ke Cache lalu buka dialog Share Android agar mudah dibuka / dikirim
+          const cacheRes = await cap.Plugins.Filesystem.writeFile({
+            path: filename,
+            data: base64,
+            directory: 'CACHE'
+          });
+
+          if (cap.Plugins.Share) {
+            await cap.Plugins.Share.share({
+              title: filename,
+              text: 'File ekspor dari SakuAjar Versi 1.0 by OkHa',
+              url: cacheRes.uri,
+              dialogTitle: 'Simpan atau Bagikan ' + filename
+            });
+          }
+          showToast('File tersimpan di Documents/SakuAjar/' + filename);
+          return true;
+        } catch (err) {
+          console.error('Native save error:', err);
+          showToast('Gagal menyimpan file: ' + (err.message || err));
+          return false;
+        }
+      } else {
+        // Fallback Web Browser
+        const blob = new Blob([dataBytes], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 300);
+        showToast('Mengunduh ' + filename);
+        return true;
+      }
+    }
+
+    // =========================================================================
+    // Konstanta & State Aplikasi SakuAjar v1.0 by OkHa
+    // =========================================================================
+    const STORAGE_KEY = 'sakuajar_v1_okha_store';
+    const DIMENSIONS = [
+      { key: 'iman', label: 'Keimanan & Ketakwaan' },
+      { key: 'warga', label: 'Kewargaan' },
+      { key: 'kritis', label: 'Penalaran Kritis' },
+      { key: 'kreatif', label: 'Kreativitas' },
+      { key: 'kolab', label: 'Kolaborasi' },
+      { key: 'mandiri', label: 'Kemandirian' },
+      { key: 'sehat', label: 'Kesehatan' },
+      { key: 'komunikasi', label: 'Komunikasi' }
+    ];
+    const PRINCIPLES = ['Berkesadaran', 'Bermakna', 'Menggembirakan'];
+    const OBS_SCALES = [
+      { code: 'BB', label: 'Belum Berkembang' },
+      { code: 'MB', label: 'Mulai Berkembang' },
+      { code: 'BSH', label: 'Berkembang Sesuai Harapan' },
+      { code: 'SB', label: 'Sangat Berkembang' }
+    ];
+
+    function todayISO() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function nowTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    }
+
+    function createDemoData() {
+      const tgl = todayISO();
+      return {
+        classes: [
+          {
+            id: 'cls_1',
+            name: 'VIII-A',
+            subject: 'Matematika',
+            year: '2026/2027 - Ganjil',
+            school: 'SMP Negeri 1 Harapan Bangsa',
+            teacher: 'OkHa, S.Pd.',
+            teacherNip: '199205142019031004',
+            principal: 'Drs. Hendra Wijaya, M.Pd.',
+            principalNip: '197008111995121002',
+            kktp: 75,
+            students: [
+              { id: 's1', nis: '2026001', name: 'Aulia Rahmadhani', gender: 'P', note: 'Ketua Kelas' },
+              { id: 's2', nis: '2026002', name: 'Bagas Pratama Putra', gender: 'L', note: 'Aktif diskusi' },
+              { id: 's3', nis: '2026003', name: 'Citra Lestari', gender: 'P', note: 'Sekretaris' },
+              { id: 's4', nis: '2026004', name: 'Dimas Aditya', gender: 'L', note: 'Perlu pendampingan aljabar' },
+              { id: 's5', nis: '2026005', name: 'Eka Putri Maharani', gender: 'P', note: '' }
+            ],
+            attendance: {
+              [tgl]: {
+                topic: 'Persamaan Linear Dua Variabel',
+                records: { s1: 'H', s2: 'H', s3: 'H', s4: 'S', s5: 'H' }
+              }
+            },
+            assessments: [
+              { id: 'a1', title: 'SLM 1: Pola Bilangan', type: 'SLM', weight: 30, tpDesc: 'menentukan pola dan barisan bilangan kontekstual' },
+              { id: 'a2', title: 'SLM 2: SPLDV', type: 'SLM', weight: 30, tpDesc: 'menyelesaikan sistem persamaan linear dua variabel' },
+              { id: 'a3', title: 'Tugas Proyek', type: 'Formatif', weight: 15, tpDesc: 'memodelkan masalah sehari-hari ke bentuk matematika' },
+              { id: 'a4', title: 'Sumatif Akhir Semester', type: 'SAS', weight: 25, tpDesc: 'mengintegrasikan konsep aljabar dan aritmetika sosial' }
+            ],
+            grades: {
+              s1: { a1: 92, a2: 88, a3: 95, a4: 90 },
+              s2: { a1: 80, a2: 78, a3: 85, a4: 82 },
+              s3: { a1: 88, a2: 91, a3: 90, a4: 87 },
+              s4: { a1: 68, a2: 60, a3: 75, a4: 66 },
+              s5: { a1: 78, a2: 84, a3: 80, a4: 79 }
+            },
+            journals: [
+              {
+                id: 'j1', meeting: 1, date: tgl,
+                topic: 'Pengenalan SPLDV melalui studi kasus belanja kantin',
+                principles: ['Bermakna', 'Menggembirakan'],
+                notes: 'Murid antusias bekerja dalam kelompok kecil. 4 murid sudah menguasai metode substitusi.',
+                done: true
+              }
+            ],
+            characterObs: {
+              s1: { dims: { iman: 'SB', warga: 'SB', kritis: 'SB', kreatif: 'BSH', kolab: 'SB', mandiri: 'SB', sehat: 'BSH', komunikasi: 'SB' }, note: 'Sangat kooperatif dan mampu memimpin diskusi kelas.' }
+            },
+            logs: [
+              { id: 'l1', time: nowTimestamp(), module: 'Sistem', action: 'Inisialisasi', detail: 'Data contoh kelas VIII-A dimuat.' }
+            ]
+          },
+          {
+            id: 'cls_2',
+            name: 'X-2',
+            subject: 'Informatika',
+            year: '2026/2027 - Ganjil',
+            school: 'SMA Negeri 2 Nusantara',
+            teacher: 'OkHa, S.Pd.',
+            teacherNip: '199205142019031004',
+            principal: 'Dra. Maria Yosefa, M.M.',
+            principalNip: '197204191998022001',
+            kktp: 75,
+            students: [
+              { id: 's11', nis: '2026101', name: 'Farhan Nugroho', gender: 'L', note: '' },
+              { id: 's12', nis: '2026102', name: 'Gita Savitri', gender: 'P', note: '' },
+              { id: 's13', nis: '2026103', name: 'Hendra Saputra', gender: 'L', note: '' }
+            ],
+            attendance: {},
+            assessments: [
+              { id: 'a11', title: 'SLM 1: Berpikir Komputasional', type: 'SLM', weight: 50, tpDesc: 'menerapkan dekomposisi dan algoritma pemecahan masalah' },
+              { id: 'a12', title: 'SAS Ganjil', type: 'SAS', weight: 50, tpDesc: 'menganalisis literasi digital dan pengolahan data' }
+            ],
+            grades: {
+              s11: { a11: 86, a12: 88 },
+              s12: { a11: 94, a12: 92 },
+              s13: { a11: 74, a12: 70 }
+            },
+            journals: [],
+            characterObs: {},
+            logs: []
+          }
+        ]
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.classes)) return parsed;
+        }
+      } catch (e) {}
+      const demo = createDemoData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+      return demo;
+    }
+
+    function persistStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.store));
+    }
+
+    const state = {
+      store: loadStore(),
+      activeClassId: null,
+      activeTab: 'students',      // students | attendance | grades | journal | reports
+      journalSubTab: 'jurnal',    // jurnal | karakter
+      studentSearch: '',
+      attendanceDate: todayISO(),
+      attendanceDraft: null,      // { topic, records }
+      attendanceDirty: false,
+      activeAssessmentId: null,
+      gradesDraft: null,          // clone of class.grades
+      gradesDirty: false,
+      obsStudentId: null,
+      obsDraft: null,             // { dims, note }
+      obsDirty: false
+    };
+
+    function getActiveClass() {
+      return state.store.classes.find(c => c.id === state.activeClassId) || null;
+    }
+
+    function addLog(cls, module, action, detail) {
+      if (!cls.logs) cls.logs = [];
+      cls.logs.unshift({
+        id: uid('log'),
+        time: nowTimestamp(),
+        module,
+        action,
+        detail
+      });
+      if (cls.logs.length > 200) cls.logs.length = 200;
+    }
+
+    // =========================================================================
+    // Kalkulasi Akademik: Kehadiran, Nilai Akhir, 4 Interval KKTP & Rapor
+    // =========================================================================
+    function calcAttendanceSummary(cls, studentId) {
+      let H = 0, S = 0, I = 0, A = 0;
+      const att = cls.attendance || {};
+      Object.values(att).forEach(day => {
+        const st = day.records && day.records[studentId];
+        if (st === 'H') H++;
+        else if (st === 'S') S++;
+        else if (st === 'I') I++;
+        else if (st === 'A') A++;
+      });
+      const total = H + S + I + A;
+      const pct = total > 0 ? Math.round((H / total) * 1000) / 10 : 100;
+      return { H, S, I, A, total, pct };
+    }
+
+    function calcFinalScore(cls, studentId, gradesObj) {
+      const grades = gradesObj || cls.grades || {};
+      const assessments = cls.assessments || [];
+      if (assessments.length === 0) return 0;
+      const totalWeight = assessments.reduce((sum, a) => sum + (Number(a.weight) || 0), 0) || 100;
+      let acc = 0;
+      assessments.forEach(a => {
+        const val = Number((grades[studentId] && grades[studentId][a.id]) ?? 0);
+        acc += val * ((Number(a.weight) || 0) / totalWeight);
+      });
+      return Math.round(acc * 10) / 10;
+    }
+
+    function getIntervalInfo(score, kktp) {
+      const k = Number(kktp) || 75;
+      const lowLimit = Math.max(40, k - 15);
+      const highLimit = Math.min(92, k + 12);
+      if (score < lowLimit) return { label: 'Remedial Penuh', badge: 'b-red', desc: 'Perlu bimbingan menyeluruh' };
+      if (score < k) return { label: 'Remedial Sebagian', badge: 'b-amber', desc: 'Perlu remedial bagian tertentu' };
+      if (score < highLimit) return { label: 'Tuntas', badge: 'b-green', desc: 'Mencapai ketuntasan belajar' };
+      return { label: 'Tuntas & Pengayaan', badge: 'b-teal', desc: 'Sangat baik, layak pengayaan' };
+    }
+
+    function generateRaporDesc(cls, studentId, gradesObj) {
+      const grades = gradesObj || cls.grades || {};
+      const assessments = cls.assessments || [];
+      if (assessments.length === 0) return 'Belum ada komponen penilaian.';
+      const scored = assessments.map(a => ({
+        title: a.title,
+        tp: a.tpDesc || a.title,
+        val: Number((grades[studentId] && grades[studentId][a.id]) ?? 0)
+      })).sort((x, y) => y.val - x.val);
+
+      const best = scored[0];
+      const worst = scored[scored.length - 1];
+      const k = Number(cls.kktp) || 75;
+
+      const part1 = best.val >= k
+        ? `Menunjukkan penguasaan yang baik dalam ${best.tp}.`
+        : `Mulai menunjukkan perkembangan dalam ${best.tp}.`;
+      const part2 = worst.val < k
+        ? ` Perlu pendampingan lebih lanjut dalam ${worst.tp}.`
+        : (scored.length > 1 ? ` Terus tingkatkan konsistensi pada ${worst.tp}.` : '');
+
+      return part1 + part2;
+    }
+
+    // =========================================================================
+    // Helper UI (Toast, Modal, SVG Icons)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function openModal(html) {
+      document.getElementById('modalSheet').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const ICONS = {
+      back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
+      plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+      grade: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+      book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+      report: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+      save: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+      trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+      edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+      settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+    };
+
+    // =========================================================================
+    // Sinkronisasi Draft saat Pindah Kelas / Tab
+    // =========================================================================
+    function syncAttendanceDraft(cls) {
+      const existing = (cls.attendance && cls.attendance[state.attendanceDate]) || { topic: '', records: {} };
+      state.attendanceDraft = {
+        topic: existing.topic || '',
+        records: Object.assign({}, existing.records || {})
+      };
+      state.attendanceDirty = false;
+    }
+
+    function syncGradesDraft(cls) {
+      state.gradesDraft = JSON.parse(JSON.stringify(cls.grades || {}));
+      if (!state.activeAssessmentId || !(cls.assessments || []).some(a => a.id === state.activeAssessmentId)) {
+        state.activeAssessmentId = (cls.assessments && cls.assessments[0]) ? cls.assessments[0].id : null;
+      }
+      state.gradesDirty = false;
+    }
+
+    function syncObsDraft(cls) {
+      if (!state.obsStudentId || !(cls.students || []).some(s => s.id === state.obsStudentId)) {
+        state.obsStudentId = (cls.students && cls.students[0]) ? cls.students[0].id : null;
+      }
+      const existing = (cls.characterObs && state.obsStudentId && cls.characterObs[state.obsStudentId]) || { dims: {}, note: '' };
+      state.obsDraft = {
+        dims: Object.assign({}, existing.dims || {}),
+        note: existing.note || ''
+      };
+      state.obsDirty = false;
+    }
+
+    function openClass(id) {
+      state.activeClassId = id;
+      state.activeTab = 'students';
+      state.studentSearch = '';
+      const cls = getActiveClass();
+      if (cls) {
+        syncAttendanceDraft(cls);
+        syncGradesDraft(cls);
+        syncObsDraft(cls);
+      }
+      render();
+    }
+
+    function goHome() {
+      state.activeClassId = null;
+      render();
+    }
+
+    function switchTab(tab) {
+      const cls = getActiveClass();
+      state.activeTab = tab;
+      if (cls) {
+        if (tab === 'attendance') syncAttendanceDraft(cls);
+        if (tab === 'grades') syncGradesDraft(cls);
+        if (tab === 'journal') syncObsDraft(cls);
+      }
+      render();
+    }
+
+    // =========================================================================
+    // Render Utama
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      const cls = getActiveClass();
+      if (!cls) {
+        root.innerHTML = renderHome();
+      } else {
+        root.innerHTML = renderClassDetail(cls);
+      }
+    }
+
+    function renderHome() {
+      const classes = state.store.classes;
+      const totalStudents = classes.reduce((s, c) => s + (c.students ? c.students.length : 0), 0);
+      const totalAssessments = classes.reduce((s, c) => s + (c.assessments ? c.assessments.length : 0), 0);
+
+      const cardsHtml = classes.length === 0
+        ? `<div class="card" style="text-align:center; padding:28px 16px;">
+             <div style="font-weight:700; margin-bottom:6px;">Belum Ada Kelas</div>
+             <div class="muted" style="margin-bottom:14px;">Buat kelas pertama Anda untuk mulai mencatat absensi, nilai, dan jurnal pembelajaran.</div>
+             <button class="btn btn-primary" onclick="showClassModal()">${ICONS.plus} Buat Kelas Baru</button>
+           </div>`
+        : classes.map(c => {
+            const stCount = (c.students || []).length;
+            const asCount = (c.assessments || []).length;
+            const jrCount = (c.journals || []).length;
+            return `
+              <div class="card" style="cursor:pointer;" onclick="openClass('${c.id}')">
+                <div class="item-row">
+                  <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <span style="font-size:16px; font-weight:800; color:var(--primary-dark);">${esc(c.name)}</span>
+                      <span class="badge b-teal">${esc(c.subject)}</span>
+                    </div>
+                    <div class="muted" style="margin-top:3px;">${esc(c.school || 'Sekolah belum diatur')} • ${esc(c.year)}</div>
+                    <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+                      <span class="badge b-indigo">${stCount} Murid</span>
+                      <span class="badge b-green">${asCount} Penilaian</span>
+                      <span class="badge b-amber">${jrCount} Jurnal</span>
+                      <span class="badge b-indigo">KKTP ${c.kktp || 75}</span>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:6px;" onclick="event.stopPropagation()">
+                    <button class="btn btn-soft btn-sm" onclick="showClassModal('${c.id}')" title="Edit Kelas">${ICONS.edit}</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteClass('${c.id}')" title="Hapus Kelas">${ICONS.trash}</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+
+      return `
+        <header class="topbar">
+          <div class="topbar-row" style="justify-content:space-between;">
+            <div>
+              <div class="brand-title">SakuAjar <span class="ver-badge">v1.0</span></div>
+              <div class="brand-sub">Administrasi Kelas &amp; Pembelajaran</div>
+            </div>
+            <button class="icon-btn" onclick="showBackupModal()" title="Backup &amp; Pengaturan">${ICONS.settings}</button>
+          </div>
+        </header>
+
+        <main class="container">
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-val">${classes.length}</div><div class="stat-lbl">Total Kelas</div></div>
+            <div class="stat-box"><div class="stat-val">${totalStudents}</div><div class="stat-lbl">Total Murid</div></div>
+            <div class="stat-box"><div class="stat-val">${totalAssessments}</div><div class="stat-lbl">Asesmen</div></div>
+          </div>
+
+          <div class="card-header">
+            <h2 class="card-title">Daftar Kelas Ajar</h2>
+            <button class="btn btn-primary btn-sm" onclick="showClassModal()">${ICONS.plus} Buat Kelas</button>
+          </div>
+
+          ${cardsHtml}
+
+          <div class="app-footer">SakuAjar Versi 1.0 • by OkHa</div>
+        </main>
+      `;
+    }
+
+    function renderClassDetail(cls) {
+      let body = '';
+      if (state.activeTab === 'students') body = renderStudentsTab(cls);
+      else if (state.activeTab === 'attendance') body = renderAttendanceTab(cls);
+      else if (state.activeTab === 'grades') body = renderGradesTab(cls);
+      else if (state.activeTab === 'journal') body = renderJournalTab(cls);
+      else body = renderReportsTab(cls);
+
+      return `
+        <header class="topbar">
+          <div class="topbar-row">
+            <button class="icon-btn" onclick="goHome()" title="Kembali">${ICONS.back}</button>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${esc(cls.name)} — ${esc(cls.subject)}
+              </div>
+              <div class="brand-sub">${(cls.students||[]).length} Murid • KKTP ${cls.kktp||75} • SakuAjar v1.0</div>
+            </div>
+            <button class="icon-btn" onclick="showClassModal('${cls.id}')" title="Edit Info Kelas">${ICONS.edit}</button>
+          </div>
+        </header>
+
+        <main class="container">
+          ${body}
+          <div class="app-footer">SakuAjar Versi 1.0 • by OkHa</div>
+        </main>
+
+        <nav class="bottom-nav">
+          <button class="nav-item ${state.activeTab==='students'?'active':''}" onclick="switchTab('students')">
+            <span class="nav-pill">${ICONS.users}</span><span>Murid</span>
+          </button>
+          <button class="nav-item ${state.activeTab==='attendance'?'active':''}" onclick="switchTab('attendance')">
+            <span class="nav-pill">${ICONS.check}</span><span>Absensi</span>
+          </button>
+          <button class="nav-item ${state.activeTab==='grades'?'active':''}" onclick="switchTab('grades')">
+            <span class="nav-pill">${ICONS.grade}</span><span>Nilai</span>
+          </button>
+          <button class="nav-item ${state.activeTab==='journal'?'active':''}" onclick="switchTab('journal')">
+            <span class="nav-pill">${ICONS.book}</span><span>Jurnal</span>
+          </button>
+          <button class="nav-item ${state.activeTab==='reports'?'active':''}" onclick="switchTab('reports')">
+            <span class="nav-pill">${ICONS.report}</span><span>Laporan</span>
+          </button>
+        </nav>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: MURID & TEMPLATE EXCEL
+    // -------------------------------------------------------------------------
+    function renderStudentsTab(cls) {
+      const q = state.studentSearch.trim().toLowerCase();
+      const list = (cls.students || []).filter(s =>
+        !q || s.name.toLowerCase().includes(q) || (s.nis || '').toLowerCase().includes(q)
+      );
+
+      const rows = list.length === 0
+        ? `<div class="card" style="text-align:center;" class="muted">Belum ada data murid yang cocok.</div>`
+        : list.map((s, idx) => `
+            <div class="item-card">
+              <div class="item-row">
+                <div>
+                  <div style="font-weight:700;">${idx + 1}. ${esc(s.name)}</div>
+                  <div class="muted">NIS: ${esc(s.nis || '-')} • ${s.gender === 'P' ? 'Perempuan' : 'Laki-laki'}${s.note ? ' • ' + esc(s.note) : ''}</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-soft btn-sm" onclick="showStudentModal('${s.id}')">${ICONS.edit}</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">${ICONS.trash}</button>
+                </div>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px;">Template &amp; Kelola Data Murid</div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-sm" onclick="downloadStudentTemplate()">Template Excel (.xlsx)</button>
+            <button class="btn btn-accent btn-sm" onclick="triggerImportStudents()">Import Excel / CSV</button>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="showStudentModal()">${ICONS.plus} Tambah Murid Manual</button>
+        </div>
+
+        <div class="field">
+          <input type="text" placeholder="Cari nama atau NIS murid..." value="${esc(state.studentSearch)}"
+            oninput="state.studentSearch=this.value; render();" />
+        </div>
+
+        ${rows}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: ABSENSI HARIAN & REKAP OTOMATIS
+    // -------------------------------------------------------------------------
+    function renderAttendanceTab(cls) {
+      const students = cls.students || [];
+      const draft = state.attendanceDraft || { topic: '', records: {} };
+
+      const cards = students.length === 0
+        ? `<div class="card muted" style="text-align:center;">Tambahkan murid terlebih dahulu di tab Murid.</div>`
+        : students.map((s, idx) => {
+            const cur = draft.records[s.id] || '';
+            const sum = calcAttendanceSummary(cls, s.id);
+            return `
+              <div class="item-card">
+                <div class="item-row" style="margin-bottom:6px;">
+                  <div>
+                    <div style="font-weight:700;">${idx + 1}. ${esc(s.name)}</div>
+                    <div class="muted">Rekap: H:${sum.H} • S:${sum.S} • I:${sum.I} • A:${sum.A} (${sum.pct}%)</div>
+                  </div>
+                </div>
+                <div class="chip-row">
+                  ${[['H','Hadir'],['S','Sakit'],['I','Izin'],['A','Alpa']].map(([code, lbl]) => `
+                    <button class="chip att-${code} ${cur===code?'active':''}" onclick="setDraftAttendance('${s.id}','${code}')">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="save-bar ${state.attendanceDirty ? 'dirty' : 'saved'}">
+          <div class="save-status">
+            <span class="dot ${state.attendanceDirty ? 'dot-dirty' : 'dot-saved'}"></span>
+            ${state.attendanceDirty ? 'Perubahan absensi belum disimpan' : 'Data absensi tersimpan'}
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveAttendance()">${ICONS.save} Simpan Absensi</button>
+        </div>
+
+        <div class="card">
+          <div class="grid-2">
+            <div class="field" style="margin-bottom:6px;">
+              <label>Tanggal Pertemuan</label>
+              <input type="date" value="${esc(state.attendanceDate)}" onchange="changeAttendanceDate(this.value)" />
+            </div>
+            <div class="field" style="margin-bottom:6px; display:flex; align-items:flex-end;">
+              <button class="btn btn-soft-teal btn-block" onclick="markAllPresent()">Hadir Semua</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Catatan / Materi Pertemuan (Opsional)</label>
+            <input type="text" placeholder="Contoh: Pertemuan 3 - Latihan Soal" value="${esc(draft.topic)}"
+              oninput="state.attendanceDraft.topic=this.value; state.attendanceDirty=true; updateSaveBarOnly('attendance');" />
+          </div>
+        </div>
+
+        ${cards}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 3: NILAI, TEMPLATE EXCEL & RAPOR OTOMATIS
+    // -------------------------------------------------------------------------
+    function renderGradesTab(cls) {
+      const assessments = cls.assessments || [];
+      const students = cls.students || [];
+      const activeAs = assessments.find(a => a.id === state.activeAssessmentId) || assessments[0] || null;
+      const totalWeight = assessments.reduce((sum, a) => sum + (Number(a.weight) || 0), 0);
+
+      const chipsHtml = assessments.map(a => `
+        <button class="chip ${activeAs && activeAs.id === a.id ? 'active' : ''}"
+          onclick="state.activeAssessmentId='${a.id}'; render();">
+          ${esc(a.title)} (${a.weight}%)
+        </button>
+      `).join('');
+
+      let studentCards = '';
+      if (!activeAs) {
+        studentCards = `<div class="card muted" style="text-align:center;">Belum ada komponen penilaian. Tambahkan SLM, SAS, atau Tugas terlebih dahulu.</div>`;
+      } else if (students.length === 0) {
+        studentCards = `<div class="card muted" style="text-align:center;">Belum ada data murid di kelas ini.</div>`;
+      } else {
+        studentCards = students.map((s, idx) => {
+          const val = (state.gradesDraft && state.gradesDraft[s.id] && state.gradesDraft[s.id][activeAs.id] !== undefined)
+            ? state.gradesDraft[s.id][activeAs.id] : '';
+          const finalScore = calcFinalScore(cls, s.id, state.gradesDraft);
+          const interval = getIntervalInfo(finalScore, cls.kktp);
+          const raporDesc = generateRaporDesc(cls, s.id, state.gradesDraft);
+          return `
+            <div class="item-card">
+              <div class="item-row">
+                <div style="flex:1;">
+                  <div style="font-weight:700;">${idx + 1}. ${esc(s.name)}</div>
+                  <div style="margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span class="badge b-indigo">Nilai Akhir: ${finalScore}</span>
+                    <span class="badge ${interval.badge}">${interval.label}</span>
+                  </div>
+                </div>
+                <div>
+                  <input type="number" min="0" max="100" step="0.5" class="score-input" placeholder="0-100"
+                    value="${val}" oninput="updateDraftGrade('${s.id}','${activeAs.id}',this.value)" />
+                </div>
+              </div>
+              <div class="rapor-box"><strong>Deskripsi Rapor:</strong> ${esc(raporDesc)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      return `
+        <div class="save-bar ${state.gradesDirty ? 'dirty' : 'saved'}">
+          <div class="save-status">
+            <span class="dot ${state.gradesDirty ? 'dot-dirty' : 'dot-saved'}"></span>
+            ${state.gradesDirty ? 'Perubahan nilai belum disimpan' : 'Semua nilai tersimpan'}
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveGrades()">${ICONS.save} Simpan Nilai</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Komponen Penilaian</div>
+              <div class="muted">Total Bobot: <strong>${totalWeight}%</strong> ${totalWeight !== 100 && assessments.length > 0 ? '(otomatis dinormalisasi)' : ''}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="showAssessmentModal()">${ICONS.plus} Asesmen</button>
+          </div>
+          <div class="chip-row" style="margin-bottom:10px;">${chipsHtml || '<span class="muted">Belum ada asesmen</span>'}</div>
+          ${activeAs ? `
+            <div class="item-row" style="padding:8px 10px; background:#f8fafc; border-radius:10px; margin-bottom:10px;">
+              <div class="muted"><strong>${esc(activeAs.type)}</strong> • ${esc(activeAs.tpDesc || activeAs.title)}</div>
+              <button class="btn btn-danger btn-sm" onclick="deleteAssessment('${activeAs.id}')">${ICONS.trash}</button>
+            </div>
+          ` : ''}
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="downloadGradesTemplate()">Template Nilai (.xlsx)</button>
+            <button class="btn btn-accent btn-sm" onclick="triggerImportGrades()">Import Nilai (.xlsx)</button>
+          </div>
+        </div>
+
+        ${studentCards}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 4: JURNAL PEMBELAJARAN & OBSERVASI 8 DIMENSI KARAKTER
+    // -------------------------------------------------------------------------
+    function renderJournalTab(cls) {
+      const sub = state.journalSubTab;
+      let content = '';
+
+      if (sub === 'jurnal') {
+        const journals = cls.journals || [];
+        const items = journals.length === 0
+          ? `<div class="card muted" style="text-align:center;">Belum ada jurnal pertemuan. Ketuk tombol + Jurnal untuk mencatat.</div>`
+          : journals.map(j => `
+              <div class="item-card">
+                <div class="item-row" style="align-items:flex-start;">
+                  <div style="flex:1;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <span class="badge ${j.done ? 'b-green' : 'b-amber'}">${j.done ? 'Selesai' : 'Terjadwal'}</span>
+                      <strong>Pertemuan ${j.meeting}</strong>
+                      <span class="muted">${esc(j.date)}</span>
+                    </div>
+                    <div style="font-weight:700; margin-top:5px;">${esc(j.topic)}</div>
+                    ${(j.principles && j.principles.length) ? `
+                      <div style="margin-top:5px; display:flex; gap:5px; flex-wrap:wrap;">
+                        ${j.principles.map(p => `<span class="badge b-teal">${esc(p)}</span>`).join('')}
+                      </div>` : ''}
+                    ${j.notes ? `<div class="muted" style="margin-top:6px;">${esc(j.notes)}</div>` : ''}
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:6px;">
+                    <button class="btn btn-soft btn-sm" onclick="toggleJournalDone('${j.id}')">${j.done ? 'Batal' : 'Selesai'}</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteJournal('${j.id}')">${ICONS.trash}</button>
+                  </div>
+                </div>
+              </div>
+            `).join('');
+
+        content = `
+          <div class="card-header">
+            <h3 class="card-title">Jurnal &amp; Refleksi Mengajar</h3>
+            <button class="btn btn-primary btn-sm" onclick="showJournalModal()">${ICONS.plus} Tambah Jurnal</button>
+          </div>
+          ${items}
+        `;
+      } else {
+        const students = cls.students || [];
+        if (students.length === 0) {
+          content = `<div class="card muted" style="text-align:center;">Tambahkan murid terlebih dahulu untuk mencatat observasi karakter.</div>`;
+        } else {
+          const draft = state.obsDraft || { dims: {}, note: '' };
+          content = `
+            <div class="save-bar ${state.obsDirty ? 'dirty' : 'saved'}">
+              <div class="save-status">
+                <span class="dot ${state.obsDirty ? 'dot-dirty' : 'dot-saved'}"></span>
+                ${state.obsDirty ? 'Observasi karakter belum disimpan' : 'Observasi tersimpan'}
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="saveObservation()">${ICONS.save} Simpan Observasi</button>
+            </div>
+
+            <div class="card">
+              <div class="field" style="margin-bottom:0;">
+                <label>Pilih Murid</label>
+                <select onchange="changeObsStudent(this.value)">
+                  ${students.map(s => `<option value="${s.id}" ${s.id === state.obsStudentId ? 'selected' : ''}>${esc(s.name)} (${esc(s.nis||'-')})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            ${DIMENSIONS.map(d => {
+              const cur = draft.dims[d.key] || '';
+              return `
+                <div class="item-card">
+                  <div style="font-weight:700; margin-bottom:6px;">${d.label}</div>
+                  <div class="chip-row">
+                    ${OBS_SCALES.map(sc => `
+                      <button class="chip ${cur===sc.code?'active':''}" title="${sc.label}"
+                        onclick="setObsDim('${d.key}','${sc.code}')">${sc.code}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+
+            <div class="card">
+              <div class="field" style="margin-bottom:0;">
+                <label>Catatan Anekdot / Perkembangan Murid</label>
+                <textarea rows="3" placeholder="Tuliskan perilaku menonjol atau catatan pembinaan..."
+                  oninput="state.obsDraft.note=this.value; state.obsDirty=true; updateSaveBarOnly('obs');">${esc(draft.note)}</textarea>
+              </div>
+              <div class="muted" style="margin-top:6px;">Keterangan: BB = Belum Berkembang, MB = Mulai Berkembang, BSH = Berkembang Sesuai Harapan, SB = Sangat Berkembang.</div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="segmented">
+          <button class="${sub==='jurnal'?'active':''}" onclick="state.journalSubTab='jurnal'; render();">Jurnal Mengajar</button>
+          <button class="${sub==='karakter'?'active':''}" onclick="state.journalSubTab='karakter'; syncObsDraft(getActiveClass()); render();">8 Dimensi Karakter</button>
+        </div>
+        ${content}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 5: LAPORAN, EKSPOR EXCEL/PDF & LOG AKSI
+    // -------------------------------------------------------------------------
+    function renderReportsTab(cls) {
+      const students = cls.students || [];
+      const k = Number(cls.kktp) || 75;
+      const tuntasCount = students.filter(s => calcFinalScore(cls, s.id) >= k).length;
+      const avgScore = students.length
+        ? (students.reduce((acc, s) => acc + calcFinalScore(cls, s.id), 0) / students.length).toFixed(1)
+        : '0.0';
+      const logs = cls.logs || [];
+
+      return `
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val">${avgScore}</div><div class="stat-lbl">Rata-Rata Kelas</div></div>
+          <div class="stat-box"><div class="stat-val">${tuntasCount}/${students.length}</div><div class="stat-lbl">Murid Tuntas</div></div>
+          <div class="stat-box"><div class="stat-val">${Object.keys(cls.attendance||{}).length}</div><div class="stat-lbl">Hari Absen</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:4px;">Ekspor Laporan Lengkap</div>
+          <div class="muted" style="margin-bottom:12px;">Unduh atau bagikan langsung file Excel multi-sheet dan laporan PDF resmi siap cetak.</div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-accent" onclick="exportFullExcel()">Excel 5-Sheet (.xlsx)</button>
+            <button class="btn btn-primary" onclick="exportOfficialPdf()">Laporan Resmi (.pdf)</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="exportLogsExcel()">Ekspor Log Aksi (.xlsx)</button>
+            <button class="btn btn-soft btn-sm" onclick="backupJson()">Backup Data (.json)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Riwayat Log Aksi (${logs.length})</div>
+            ${logs.length > 0 ? `<button class="btn btn-danger btn-sm" onclick="clearLogs()">Bersihkan</button>` : ''}
+          </div>
+          ${logs.length === 0
+            ? `<div class="muted">Belum ada catatan aktivitas tersimpan.</div>`
+            : logs.slice(0, 30).map(l => `
+                <div class="log-item">
+                  <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--primary-dark);">
+                    <span>[${esc(l.module)}] ${esc(l.action)}</span>
+                    <span class="muted" style="font-size:11px;">${esc(l.time)}</span>
+                  </div>
+                  <div style="color:#334155; margin-top:2px;">${esc(l.detail)}</div>
+                </div>
+              `).join('')
+          }
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // Aksi CRUD Kelas, Murid, Absensi, Nilai, Jurnal & Observasi
+    // =========================================================================
+    function showClassModal(editId) {
+      const existing = editId ? state.store.classes.find(c => c.id === editId) : null;
+      openModal(`
+        <h3 style="margin:0 0 12px;">${existing ? 'Edit Informasi Kelas' : 'Buat Kelas Baru'}</h3>
+        <div class="grid-2">
+          <div class="field"><label>Nama Kelas*</label><input id="fClsName" type="text" placeholder="mis. VIII-A" value="${esc(existing?.name||'')}" /></div>
+          <div class="field"><label>Mata Pelajaran*</label><input id="fClsSubj" type="text" placeholder="mis. Matematika" value="${esc(existing?.subject||'')}" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Tahun Ajaran</label><input id="fClsYear" type="text" value="${esc(existing?.year||'2026/2027 - Ganjil')}" /></div>
+          <div class="field"><label>Batas KKTP / KKM</label><input id="fClsKktp" type="number" min="1" max="100" value="${esc(existing?.kktp||75)}" /></div>
+        </div>
+        <div class="field"><label>Nama Sekolah</label><input id="fClsSchool" type="text" placeholder="mis. SMP Negeri 1..." value="${esc(existing?.school||'')}" /></div>
+        <div class="grid-2">
+          <div class="field"><label>Nama Guru Mapel</label><input id="fClsTeacher" type="text" value="${esc(existing?.teacher||'OkHa, S.Pd.')}" /></div>
+          <div class="field"><label>NIP Guru</label><input id="fClsTeacherNip" type="text" value="${esc(existing?.teacherNip||'')}" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Kepala Sekolah</label><input id="fClsPrincipal" type="text" value="${esc(existing?.principal||'')}" /></div>
+          <div class="field"><label>NIP Kepala Sekolah</label><input id="fClsPrincipalNip" type="text" value="${esc(existing?.principalNip||'')}" /></div>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-soft" onclick="closeModal()">Batal</button>
+          <button class="btn btn-primary" onclick="saveClassModal('${editId||''}')">${ICONS.save} Simpan Kelas</button>
+        </div>
+      `);
+    }
+
+    function saveClassModal(editId) {
+      const name = document.getElementById('fClsName').value.trim();
+      const subject = document.getElementById('fClsSubj').value.trim();
+      if (!name || !subject) { showToast('Nama Kelas dan Mata Pelajaran wajib diisi.'); return; }
+
+      const payload = {
+        name,
+        subject,
+        year: document.getElementById('fClsYear').value.trim() || '2026/2027',
+        kktp: Number(document.getElementById('fClsKktp').value) || 75,
+        school: document.getElementById('fClsSchool').value.trim(),
+        teacher: document.getElementById('fClsTeacher').value.trim(),
+        teacherNip: document.getElementById('fClsTeacherNip').value.trim(),
+        principal: document.getElementById('fClsPrincipal').value.trim(),
+        principalNip: document.getElementById('fClsPrincipalNip').value.trim()
+      };
+
+      if (editId) {
+        const cls = state.store.classes.find(c => c.id === editId);
+        if (cls) {
+          Object.assign(cls, payload);
+          addLog(cls, 'Kelas', 'Edit Info', `Informasi kelas ${cls.name} diperbarui.`);
+        }
+      } else {
+        const newCls = Object.assign({
+          id: uid('cls'),
+          students: [], attendance: {}, assessments: [], grades: {}, journals: [], characterObs: {}, logs: []
+        }, payload);
+        addLog(newCls, 'Kelas', 'Buat Kelas', `Kelas ${name} (${subject}) dibuat.`);
+        state.store.classes.unshift(newCls);
+      }
+
+      persistStore();
+      closeModal();
+      render();
+      showToast('Data kelas tersimpan.');
+    }
+
+    function deleteClass(id) {
+      const cls = state.store.classes.find(c => c.id === id);
+      if (!cls || !confirm(`Hapus kelas "${cls.name} - ${cls.subject}" beserta seluruh datanya?`)) return;
+      state.store.classes = state.store.classes.filter(c => c.id !== id);
+      if (state.activeClassId === id) state.activeClassId = null;
+      persistStore();
+      render();
+      showToast('Kelas dihapus.');
+    }
+
+    function showStudentModal(editId) {
+      const cls = getActiveClass();
+      const existing = editId ? (cls.students || []).find(s => s.id === editId) : null;
+      openModal(`
+        <h3 style="margin:0 0 12px;">${existing ? 'Edit Data Murid' : 'Tambah Murid Baru'}</h3>
+        <div class="field"><label>NIS / Nomor Induk</label><input id="fStNis" type="text" placeholder="mis. 2026006" value="${esc(existing?.nis||'')}" /></div>
+        <div class="field"><label>Nama Lengkap*</label><input id="fStName" type="text" placeholder="Nama lengkap murid" value="${esc(existing?.name||'')}" /></div>
+        <div class="field">
+          <label>Jenis Kelamin</label>
+          <select id="fStGender">
+            <option value="L" ${(existing?.gender||'L')==='L'?'selected':''}>Laki-laki (L)</option>
+            <option value="P" ${existing?.gender==='P'?'selected':''}>Perempuan (P)</option>
+          </select>
+        </div>
+        <div class="field"><label>Catatan (Opsional)</label><input id="fStNote" type="text" placeholder="mis. Ketua kelas / catatan khusus" value="${esc(existing?.note||'')}" /></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-soft" onclick="closeModal()">Batal</button>
+          <button class="btn btn-primary" onclick="saveStudentModal('${editId||''}')">${ICONS.save} Simpan Murid</button>
+        </div>
+      `);
+    }
+
+    function saveStudentModal(editId) {
+      const cls = getActiveClass();
+      const name = document.getElementById('fStName').value.trim();
+      if (!name) { showToast('Nama murid wajib diisi.'); return; }
+      const nis = document.getElementById('fStNis').value.trim() || '-';
+      const gender = document.getElementById('fStGender').value;
+      const note = document.getElementById('fStNote').value.trim();
+
+      if (editId) {
+        const s = cls.students.find(x => x.id === editId);
+        if (s) {
+          s.nis = nis; s.name = name; s.gender = gender; s.note = note;
+          addLog(cls, 'Murid', 'Edit Murid', `Data murid ${name} diperbarui.`);
+        }
+      } else {
+        cls.students.push({ id: uid('st'), nis, name, gender, note });
+        cls.students.sort((a, b) => a.name.localeCompare(b.name));
+        addLog(cls, 'Murid', 'Tambah Murid', `Menambahkan murid ${name} (NIS: ${nis}).`);
+      }
+
+      persistStore();
+      closeModal();
+      render();
+      showToast('Data murid tersimpan.');
+    }
+
+    function deleteStudent(id) {
+      const cls = getActiveClass();
+      const s = cls.students.find(x => x.id === id);
+      if (!s || !confirm(`Hapus murid "${s.name}" dari kelas?`)) return;
+      cls.students = cls.students.filter(x => x.id !== id);
+      addLog(cls, 'Murid', 'Hapus Murid', `Menghapus murid ${s.name}.`);
+      persistStore();
+      render();
+      showToast('Murid dihapus.');
+    }
+
+    // --- Absensi ---
+    function changeAttendanceDate(newDate) {
+      if (!newDate) return;
+      state.attendanceDate = newDate;
+      syncAttendanceDraft(getActiveClass());
+      render();
+    }
+
+    function setDraftAttendance(studentId, status) {
+      state.attendanceDraft.records[studentId] = status;
+      state.attendanceDirty = true;
+      render();
+    }
+
+    function markAllPresent() {
+      const cls = getActiveClass();
+      (cls.students || []).forEach(s => { state.attendanceDraft.records[s.id] = 'H'; });
+      state.attendanceDirty = true;
+      render();
+      showToast('Semua murid ditandai Hadir. Ketuk Simpan Absensi.');
+    }
+
+    function saveAttendance() {
+      const cls = getActiveClass();
+      if (!cls.attendance) cls.attendance = {};
+      cls.attendance[state.attendanceDate] = {
+        topic: state.attendanceDraft.topic || '',
+        records: Object.assign({}, state.attendanceDraft.records)
+      };
+      const count = Object.keys(state.attendanceDraft.records).length;
+      addLog(cls, 'Absensi', 'Simpan Absensi', `Absensi tanggal ${state.attendanceDate} disimpan (${count} murid tercatat).`);
+      state.attendanceDirty = false;
+      persistStore();
+      render();
+      showToast('Absensi berhasil disimpan!');
+    }
+
+    // --- Nilai & Asesmen ---
+    function showAssessmentModal() {
+      openModal(`
+        <h3 style="margin:0 0 12px;">Tambah Komponen Penilaian</h3>
+        <div class="field"><label>Judul Asesmen*</label><input id="fAsTitle" type="text" placeholder="mis. SLM 3: Statistika / Tugas 2" /></div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Jenis Asesmen</label>
+            <select id="fAsType">
+              <option value="SLM">SLM (Sumatif Lingkup Materi)</option>
+              <option value="SAS">SAS (Sumatif Akhir Semester)</option>
+              <option value="Formatif">Formatif / Tugas</option>
+            </select>
+          </div>
+          <div class="field"><label>Bobot (%)</label><input id="fAsWeight" type="number" min="1" max="100" value="25" /></div>
+        </div>
+        <div class="field"><label>Ringkasan Tujuan Pembelajaran (untuk Deskripsi Rapor)</label><input id="fAsTp" type="text" placeholder="mis. mengolah dan menyajikan data statistik" /></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-soft" onclick="closeModal()">Batal</button>
+          <button class="btn btn-primary" onclick="saveAssessmentModal()">${ICONS.save} Simpan Asesmen</button>
+        </div>
+      `);
+    }
+
+    function saveAssessmentModal() {
+      const cls = getActiveClass();
+      const title = document.getElementById('fAsTitle').value.trim();
+      if (!title) { showToast('Judul asesmen wajib diisi.'); return; }
+      const item = {
+        id: uid('as'),
+        title,
+        type: document.getElementById('fAsType').value,
+        weight: Number(document.getElementById('fAsWeight').value) || 20,
+        tpDesc: document.getElementById('fAsTp').value.trim() || title
+      };
+      cls.assessments.push(item);
+      state.activeAssessmentId = item.id;
+      addLog(cls, 'Penilaian', 'Tambah Asesmen', `Menambahkan ${item.title} (${item.type}, bobot ${item.weight}%).`);
+      persistStore();
+      closeModal();
+      render();
+      showToast('Komponen penilaian ditambahkan.');
+    }
+
+    function deleteAssessment(id) {
+      const cls = getActiveClass();
+      const a = cls.assessments.find(x => x.id === id);
+      if (!a || !confirm(`Hapus komponen penilaian "${a.title}"?`)) return;
+      cls.assessments = cls.assessments.filter(x => x.id !== id);
+      state.activeAssessmentId = cls.assessments[0]?.id || null;
+      addLog(cls, 'Penilaian', 'Hapus Asesmen', `Menghapus komponen ${a.title}.`);
+      persistStore();
+      render();
+      showToast('Komponen penilaian dihapus.');
+    }
+
+    function updateDraftGrade(studentId, assessmentId, rawVal) {
+      if (!state.gradesDraft[studentId]) state.gradesDraft[studentId] = {};
+      if (rawVal === '') {
+        delete state.gradesDraft[studentId][assessmentId];
+      } else {
+        const num = Math.max(0, Math.min(100, Number(rawVal)));
+        state.gradesDraft[studentId][assessmentId] = num;
+      }
+      state.gradesDirty = true;
+      updateSaveBarOnly('grades');
+    }
+
+    function updateSaveBarOnly(type) {
+      const bar = document.querySelector('.save-bar');
+      if (!bar) return;
+      bar.classList.remove('saved');
+      bar.classList.add('dirty');
+      const status = bar.querySelector('.save-status');
+      if (status) {
+        const msg = type === 'attendance' ? 'Perubahan absensi belum disimpan'
+          : type === 'grades' ? 'Perubahan nilai belum disimpan'
+          : 'Observasi karakter belum disimpan';
+        status.innerHTML = `<span class="dot dot-dirty"></span> ${msg}`;
+      }
+    }
+
+    function saveGrades() {
+      const cls = getActiveClass();
+      cls.grades = JSON.parse(JSON.stringify(state.gradesDraft || {}));
+      state.gradesDirty = false;
+      const activeAs = cls.assessments.find(a => a.id === state.activeAssessmentId);
+      addLog(cls, 'Penilaian', 'Simpan Nilai', `Menyimpan nilai komponen ${activeAs ? activeAs.title : 'kelas'}.`);
+      persistStore();
+      render();
+      showToast('Seluruh nilai berhasil disimpan!');
+    }
+
+    // --- Jurnal & Karakter ---
+    function showJournalModal() {
+      const cls = getActiveClass();
+      const nextNum = (cls.journals || []).length + 1;
+      openModal(`
+        <h3 style="margin:0 0 12px;">Tambah Jurnal Pembelajaran</h3>
+        <div class="grid-2">
+          <div class="field"><label>Pertemuan Ke-</label><input id="fJrNum" type="number" min="1" value="${nextNum}" /></div>
+          <div class="field"><label>Tanggal</label><input id="fJrDate" type="date" value="${todayISO()}" /></div>
+        </div>
+        <div class="field"><label>Topik / Tujuan Pembelajaran*</label><input id="fJrTopic" type="text" placeholder="mis. Diskusi Kelompok &amp; Presentasi" /></div>
+        <div class="field">
+          <label>Pendekatan Pembelajaran</label>
+          <div class="chip-row" style="margin-top:4px;">
+            ${PRINCIPLES.map(p => `
+              <label style="display:inline-flex; align-items:center; gap:5px; font-weight:600; background:#f1f5f9; padding:6px 10px; border-radius:999px;">
+                <input type="checkbox" class="fJrPrinc" value="${p}" checked style="width:auto;" /> ${p}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="field"><label>Catatan Aktivitas &amp; Refleksi</label><textarea id="fJrNotes" rows="3" placeholder="Tuliskan ketercapaian murid, kendala, atau tindak lanjut..."></textarea></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-soft" onclick="closeModal()">Batal</button>
+          <button class="btn btn-primary" onclick="saveJournalModal()">${ICONS.save} Simpan Jurnal</button>
+        </div>
+      `);
+    }
+
+    function saveJournalModal() {
+      const cls = getActiveClass();
+      const topic = document.getElementById('fJrTopic').value.trim();
+      if (!topic) { showToast('Topik pembelajaran wajib diisi.'); return; }
+      const principles = Array.from(document.querySelectorAll('.fJrPrinc:checked')).map(el => el.value);
+      const entry = {
+        id: uid('jr'),
+        meeting: Number(document.getElementById('fJrNum').value) || 1,
+        date: document.getElementById('fJrDate').value || todayISO(),
+        topic,
+        principles,
+        notes: document.getElementById('fJrNotes').value.trim(),
+        done: false
+      };
+      cls.journals.push(entry);
+      cls.journals.sort((a, b) => a.meeting - b.meeting);
+      addLog(cls, 'Jurnal', 'Tambah Jurnal', `Pertemuan ${entry.meeting}: ${entry.topic}`);
+      persistStore();
+      closeModal();
+      render();
+      showToast('Jurnal pembelajaran tersimpan.');
+    }
+
+    function toggleJournalDone(id) {
+      const cls = getActiveClass();
+      const j = cls.journals.find(x => x.id === id);
+      if (!j) return;
+      j.done = !j.done;
+      addLog(cls, 'Jurnal', 'Update Status', `Pertemuan ${j.meeting} ditandai ${j.done ? 'Selesai' : 'Terjadwal'}.`);
+      persistStore();
+      render();
+    }
+
+    function deleteJournal(id) {
+      const cls = getActiveClass();
+      if (!confirm('Hapus catatan jurnal ini?')) return;
+      cls.journals = cls.journals.filter(x => x.id !== id);
+      persistStore();
+      render();
+      showToast('Jurnal dihapus.');
+    }
+
+    function changeObsStudent(studentId) {
+      state.obsStudentId = studentId;
+      syncObsDraft(getActiveClass());
+      render();
+    }
+
+    function setObsDim(dimKey, code) {
+      state.obsDraft.dims[dimKey] = code;
+      state.obsDirty = true;
+      render();
+    }
+
+    function saveObservation() {
+      const cls = getActiveClass();
+      if (!cls.characterObs) cls.characterObs = {};
+      cls.characterObs[state.obsStudentId] = {
+        dims: Object.assign({}, state.obsDraft.dims),
+        note: state.obsDraft.note || ''
+      };
+      const st = cls.students.find(s => s.id === state.obsStudentId);
+      addLog(cls, 'Karakter', 'Simpan Observasi', `Observasi 8 dimensi karakter untuk ${st ? st.name : 'murid'} disimpan.`);
+      state.obsDirty = false;
+      persistStore();
+      render();
+      showToast('Observasi karakter berhasil disimpan!');
+    }
+
+    function clearLogs() {
+      const cls = getActiveClass();
+      if (!confirm('Bersihkan seluruh riwayat log aksi kelas ini?')) return;
+      cls.logs = [];
+      persistStore();
+      render();
+      showToast('Log aksi dibersihkan.');
+    }
+
+    // =========================================================================
+    // Template Excel (.xlsx), Import Excel/CSV & Ekspor Multi-Sheet + PDF
+    // =========================================================================
+    function checkXlsx() {
+      if (typeof window.XLSX === 'undefined') {
+        showToast('Library Excel sedang dimuat, coba sesaat lagi.');
+        return false;
+      }
+      return true;
+    }
+
+    function wbToBytes(wb) {
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      return new Uint8Array(out);
+    }
+
+    async function downloadStudentTemplate() {
+      if (!checkXlsx()) return;
+      const cls = getActiveClass();
+      const rows = [
+        ['NIS', 'Nama_Lengkap', 'Jenis_Kelamin', 'Catatan_Opsional'],
+        ['2026011', 'Contoh Nama Murid 1', 'L', 'Ketua Kelompok'],
+        ['2026012', 'Contoh Nama Murid 2', 'P', '']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 15 }, { wch: 30 }, { wch: 15 }, { wch: 28 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Murid');
+      const fname = `Template_Murid_${cls.name.replace(/\s+/g,'_')}.xlsx`;
+      await saveOrShareFile(fname, wbToBytes(wb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    function triggerImportStudents() {
+      const input = document.getElementById('importStudentsFile');
+      input.value = '';
+      input.click();
+    }
+
+    document.getElementById('importStudentsFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !checkXlsx()) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          const cls = getActiveClass();
+          let added = 0;
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || !r[1]) continue;
+            const nis = String(r[0] ?? '-').trim();
+            const name = String(r[1]).trim();
+            const gender = String(r[2] ?? 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L';
+            const note = String(r[3] ?? '').trim();
+            if (name) {
+              cls.students.push({ id: uid('st'), nis, name, gender, note });
+              added++;
+            }
+          }
+          cls.students.sort((a, b) => a.name.localeCompare(b.name));
+          addLog(cls, 'Murid', 'Import Excel', `Mengimpor ${added} murid dari file ${file.name}.`);
+          persistStore();
+          render();
+          showToast(`Berhasil mengimpor ${added} murid!`);
+        } catch (err) {
+          showToast('Format file tidak valid: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    async function downloadGradesTemplate() {
+      if (!checkXlsx()) return;
+      const cls = getActiveClass();
+      const assessments = cls.assessments || [];
+      if (assessments.length === 0) {
+        showToast('Buat minimal 1 komponen penilaian dahulu.');
+        return;
+      }
+      const header = ['NIS', 'Nama_Murid', ...assessments.map(a => a.title)];
+      const rows = [header];
+      (cls.students || []).forEach(s => {
+        rows.push([
+          s.nis || '-',
+          s.name,
+          ...assessments.map(a => (cls.grades?.[s.id]?.[a.id] ?? ''))
+        ]);
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 14 }, { wch: 28 }, ...assessments.map(() => ({ wch: 20 }))];
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Nilai');
+      const fname = `Template_Nilai_${cls.name.replace(/\s+/g,'_')}.xlsx`;
+      await saveOrShareFile(fname, wbToBytes(wb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    function triggerImportGrades() {
+      const input = document.getElementById('importGradesFile');
+      input.value = '';
+      input.click();
+    }
+
+    document.getElementById('importGradesFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !checkXlsx()) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          if (rows.length < 2) { showToast('File kosong.'); return; }
+          const cls = getActiveClass();
+          const header = rows[0].map(h => String(h || '').trim());
+          const colMap = [];
+          for (let c = 2; c < header.length; c++) {
+            const match = cls.assessments.find(a => a.title.toLowerCase() === header[c].toLowerCase());
+            if (match) colMap.push({ colIdx: c, asId: match.id });
+          }
+          let updated = 0;
+          for (let r = 1; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row || !row[1]) continue;
+            const nis = String(row[0] ?? '').trim();
+            const name = String(row[1] ?? '').trim().toLowerCase();
+            const st = cls.students.find(s => (nis && s.nis === nis) || s.name.toLowerCase() === name);
+            if (!st) continue;
+            if (!cls.grades[st.id]) cls.grades[st.id] = {};
+            colMap.forEach(m => {
+              const raw = row[m.colIdx];
+              if (raw !== undefined && raw !== '' && !isNaN(Number(raw))) {
+                cls.grades[st.id][m.asId] = Math.max(0, Math.min(100, Number(raw)));
+                updated++;
+              }
+            });
+          }
+          addLog(cls, 'Penilaian', 'Import Nilai', `Mengimpor ${updated} entri nilai dari ${file.name}.`);
+          persistStore();
+          syncGradesDraft(cls);
+          render();
+          showToast(`Berhasil mengimpor ${updated} nilai!`);
+        } catch (err) {
+          showToast('Gagal membaca file nilai: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    async function exportFullExcel() {
+      if (!checkXlsx()) return;
+      const cls = getActiveClass();
+      const wb = XLSX.utils.book_new();
+      const students = cls.students || [];
+      const assessments = cls.assessments || [];
+      const k = Number(cls.kktp) || 75;
+
+      // Sheet 1: Ringkasan_Kelas
+      const tuntas = students.filter(s => calcFinalScore(cls, s.id) >= k).length;
+      const avg = students.length ? (students.reduce((a, s) => a + calcFinalScore(cls, s.id), 0) / students.length).toFixed(1) : 0;
+      const ws1 = XLSX.utils.aoa_to_sheet([
+        ['REKAP ADMINISTRASI KELAS — SAKUAJAR VERSI 1.0 BY OKHA'],
+        ['Sekolah', cls.school || '-'],
+        ['Kelas / Mapel', `${cls.name} — ${cls.subject}`],
+        ['Tahun Ajaran', cls.year || '-'],
+        ['Guru Mata Pelajaran', `${cls.teacher || '-'} (NIP: ${cls.teacherNip || '-'})`],
+        ['Kepala Sekolah', `${cls.principal || '-'} (NIP: ${cls.principalNip || '-'})`],
+        ['KKTP / KKM', k],
+        ['Jumlah Murid', students.length],
+        ['Rata-Rata Nilai Akhir', Number(avg)],
+        ['Jumlah Tuntas', `${tuntas} dari ${students.length} murid`],
+        ['Tanggal Ekspor', nowTimestamp()]
+      ]);
+      ws1['!cols'] = [{ wch: 24 }, { wch: 46 }];
+      XLSX.utils.book_append_sheet(wb, ws1, 'Ringkasan_Kelas');
+
+      // Sheet 2: Data_Murid
+      const ws2 = XLSX.utils.aoa_to_sheet([
+        ['No', 'NIS', 'Nama Lengkap', 'L/P', 'Catatan'],
+        ...students.map((s, i) => [i + 1, s.nis || '-', s.name, s.gender, s.note || ''])
+      ]);
+      ws2['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 6 }, { wch: 28 }];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Data_Murid');
+
+      // Sheet 3: Rekap_Absensi
+      const dates = Object.keys(cls.attendance || {}).sort();
+      const ws3 = XLSX.utils.aoa_to_sheet([
+        ['No', 'NIS', 'Nama Murid', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Kehadiran', ...dates],
+        ...students.map((s, i) => {
+          const sum = calcAttendanceSummary(cls, s.id);
+          return [
+            i + 1, s.nis || '-', s.name, sum.H, sum.S, sum.I, sum.A, `${sum.pct}%`,
+            ...dates.map(d => cls.attendance[d]?.records?.[s.id] || '-')
+          ];
+        })
+      ]);
+      ws3['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 28 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 13 }];
+      XLSX.utils.book_append_sheet(wb, ws3, 'Rekap_Absensi');
+
+      // Sheet 4: Rekap_Nilai_Rapor
+      const ws4 = XLSX.utils.aoa_to_sheet([
+        ['No', 'NIS', 'Nama Murid', ...assessments.map(a => `${a.title} (${a.weight}%)`), 'Nilai Akhir', 'Kategori Ketuntasan', 'Deskripsi Rapor Otomatis'],
+        ...students.map((s, i) => {
+          const fin = calcFinalScore(cls, s.id);
+          const iv = getIntervalInfo(fin, k);
+          return [
+            i + 1, s.nis || '-', s.name,
+            ...assessments.map(a => cls.grades?.[s.id]?.[a.id] ?? 0),
+            fin, iv.label, generateRaporDesc(cls, s.id)
+          ];
+        })
+      ]);
+      ws4['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 26 }, ...assessments.map(() => ({ wch: 16 })), { wch: 12 }, { wch: 20 }, { wch: 48 }];
+      XLSX.utils.book_append_sheet(wb, ws4, 'Rekap_Nilai_Rapor');
+
+      // Sheet 5: Jurnal_dan_Karakter
+      const jrRows = [
+        ['JURNAL PEMBELAJARAN'],
+        ['Pertemuan', 'Tanggal', 'Topik', 'Pendekatan', 'Status', 'Catatan'],
+        ...(cls.journals || []).map(j => [j.meeting, j.date, j.topic, (j.principles||[]).join(', '), j.done ? 'Selesai' : 'Terjadwal', j.notes || '']),
+        [],
+        ['OBSERVASI 8 DIMENSI KARAKTER'],
+        ['Nama Murid', ...DIMENSIONS.map(d => d.label), 'Catatan Anekdot'],
+        ...students.map(s => {
+          const o = cls.characterObs?.[s.id] || { dims: {}, note: '' };
+          return [s.name, ...DIMENSIONS.map(d => o.dims?.[d.key] || '-'), o.note || ''];
+        })
+      ];
+      const ws5 = XLSX.utils.aoa_to_sheet(jrRows);
+      ws5['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 30 }, { wch: 22 }, { wch: 14 }, { wch: 32 }];
+      XLSX.utils.book_append_sheet(wb, ws5, 'Jurnal_dan_Karakter');
+
+      const fname = `Rekap_SakuAjar_${cls.name.replace(/\s+/g,'_')}_${cls.subject.replace(/\s+/g,'_')}.xlsx`;
+      addLog(cls, 'Laporan', 'Ekspor Excel', `Mengekspor buku kerja 5-sheet: ${fname}`);
+      persistStore();
+      render();
+      await saveOrShareFile(fname, wbToBytes(wb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    async function exportLogsExcel() {
+      if (!checkXlsx()) return;
+      const cls = getActiveClass();
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Waktu', 'Modul', 'Aksi', 'Detail'],
+        ...(cls.logs || []).map(l => [l.time, l.module, l.action, l.detail])
+      ]);
+      ws['!cols'] = [{ wch: 20 }, { wch: 14 }, { wch: 18 }, { wch: 48 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Log_Aksi');
+      const fname = `Log_Aksi_${cls.name.replace(/\s+/g,'_')}.xlsx`;
+      await saveOrShareFile(fname, wbToBytes(wb), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    async function exportOfficialPdf() {
+      if (typeof window.jspdf === 'undefined') {
+        showToast('Library PDF sedang dimuat, coba sesaat lagi.');
+        return;
+      }
+      const cls = getActiveClass();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const students = cls.students || [];
+      const k = Number(cls.kktp) || 75;
+
+      // Kop Resmi
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text((cls.school || 'LAPORAN ADMINISTRASI KELAS').toUpperCase(), 148.5, 14, { align: 'center' });
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Rekapitulasi Kehadiran, Penilaian, dan Capaian Kompetensi — Kelas ${cls.name} (${cls.subject})`, 148.5, 20, { align: 'center' });
+      doc.setFontSize(9.5);
+      doc.text(`Tahun Ajaran: ${cls.year || '-'}  |  KKTP/KKM: ${k}  |  Tanggal Cetak: ${nowTimestamp()}`, 148.5, 25.5, { align: 'center' });
+      doc.setLineWidth(0.5);
+      doc.line(14, 28.5, 283, 28.5);
+
+      // Tabel Rekap
+      const tableBody = students.map((s, idx) => {
+        const att = calcAttendanceSummary(cls, s.id);
+        const fin = calcFinalScore(cls, s.id);
+        const iv = getIntervalInfo(fin, k);
+        return [
+          idx + 1,
+          s.nis || '-',
+          s.name,
+          s.gender,
+          `H:${att.H} S:${att.S} I:${att.I} A:${att.A} (${att.pct}%)`,
+          fin.toFixed(1),
+          iv.label,
+          generateRaporDesc(cls, s.id)
+        ];
+      });
+
+      doc.autoTable({
+        startY: 32,
+        head: [['No', 'NIS', 'Nama Murid', 'L/P', 'Rekap Absensi', 'Nilai Akhir', 'Ketuntasan', 'Deskripsi Rapor Otomatis']],
+        body: tableBody,
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        headStyles: { fillColor: [55, 48, 163], textColor: 255, fontStyle: 'bold' },
+        columnStyles: {
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 22 },
+          2: { cellWidth: 44 },
+          3: { cellWidth: 10, halign: 'center' },
+          4: { cellWidth: 42 },
+          5: { cellWidth: 18, halign: 'center' },
+          6: { cellWidth: 30 },
+          7: { cellWidth: 'auto' }
+        },
+        didDrawPage: (data) => {
+          doc.setFontSize(8);
+          doc.setTextColor(100);
+          doc.text('Dicetak melalui SakuAjar Versi 1.0 by OkHa', 14, 203);
+          doc.text(`Halaman ${doc.internal.getNumberOfPages()}`, 283, 203, { align: 'right' });
+        }
+      });
+
+      // Kolom Pengesahan Tanda Tangan
+      let finalY = (doc.lastAutoTable?.finalY || 120) + 12;
+      if (finalY > 165) {
+        doc.addPage();
+        finalY = 24;
+        doc.setFontSize(8);
+        doc.setTextColor(100);
+        doc.text('Dicetak melalui SakuAjar Versi 1.0 by OkHa', 14, 203);
+      }
+
+      doc.setTextColor(20);
+      doc.setFontSize(9.5);
+      doc.text('Mengetahui,', 36, finalY);
+      doc.text('Kepala Sekolah', 36, finalY + 5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(cls.principal || '( .................................... )', 36, finalY + 26);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`NIP. ${cls.principalNip || '-'}`, 36, finalY + 31);
+
+      doc.text(`Guru Mata Pelajaran ${cls.subject}`, 205, finalY + 5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(cls.teacher || '( .................................... )', 205, finalY + 26);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`NIP. ${cls.teacherNip || '-'}`, 205, finalY + 31);
+
+      const pdfBytes = new Uint8Array(doc.output('arraybuffer'));
+      const fname = `Laporan_Resmi_${cls.name.replace(/\s+/g,'_')}_${cls.subject.replace(/\s+/g,'_')}.pdf`;
+      addLog(cls, 'Laporan', 'Ekspor PDF', `Mengekspor laporan resmi PDF: ${fname}`);
+      persistStore();
+      render();
+      await saveOrShareFile(fname, pdfBytes, 'application/pdf');
+    }
+
+    // =========================================================================
+    // Backup, Restore JSON & Reset Demo
+    // =========================================================================
+    function showBackupModal() {
+      openModal(`
+        <h3 style="margin:0 0 6px;">Pengaturan &amp; Cadangan Data</h3>
+        <div class="muted" style="margin-bottom:14px;">SakuAjar Versi 1.0 • by OkHa (100% Penyimpanan Lokal Offline)</div>
+        <div style="display:flex; flex-direction:column; gap:9px;">
+          <button class="btn btn-primary btn-block" onclick="backupJson()">Unduh Backup Seluruh Data (.json)</button>
+          <button class="btn btn-outline btn-block" onclick="triggerRestoreJson()">Pulihkan Data dari Backup (.json)</button>
+          <button class="btn btn-danger btn-block" onclick="resetDemoData()">Reset ke Data Contoh Awal</button>
+          <button class="btn btn-soft btn-block" onclick="closeModal()">Tutup</button>
+        </div>
+      `);
+    }
+
+    async function backupJson() {
+      const text = JSON.stringify(state.store, null, 2);
+      const bytes = new TextEncoder().encode(text);
+      await saveOrShareFile(`Backup_SakuAjar_v1.0_${todayISO()}.json`, bytes, 'application/json');
+    }
+
+    function triggerRestoreJson() {
+      const input = document.getElementById('restoreJsonFile');
+      input.value = '';
+      input.click();
+    }
+
+    document.getElementById('restoreJsonFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.classes)) throw new Error('Struktur JSON tidak sesuai');
+          state.store = parsed;
+          state.activeClassId = null;
+          persistStore();
+          closeModal();
+          render();
+          showToast('Data berhasil dipulihkan dari backup!');
+        } catch (err) {
+          showToast('Gagal memulihkan backup: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function resetDemoData() {
+      if (!confirm('Kembalikan seluruh data aplikasi ke data contoh awal?')) return;
+      state.store = createDemoData();
+      state.activeClassId = null;
+      persistStore();
+      closeModal();
+      render();
+      showToast('Data contoh berhasil dipulihkan.');
+    }
+
+    // Inisialisasi tampilan awal
+    render();
+  </script>
+</body>
+</html>

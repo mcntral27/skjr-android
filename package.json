@@ -1,0 +1,26 @@
+{
+  "name": "sakuajar-okha",
+  "version": "1.0.0",
+  "description": "SakuAjar v1.0 by OkHa - Aplikasi Administrasi Kelas, Absensi, Nilai, Jurnal & Laporan untuk Guru",
+  "private": true,
+  "scripts": {
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "configure:android": "node scripts/configure-android.mjs",
+    "sync:android": "npm run prepare:assets && npx cap sync android",
+    "build:debug": "npm run prepare:assets && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
